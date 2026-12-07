@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+@theme {
+  --color-nc-black: #050A0E;
+  --color-cyber-yellow: #FCEE0A;
+  --color-hologram-blue: #00F0FF;
+  --color-trauma-red: #FF003C;
+  --color-scanning-green: #00FF9F;
+  --color-glitch-white: #FAFAFA;
+  --color-grid-grey: #2C2C2C;
+  --font-rajdhani: Rajdhani, sans-serif;
+  --font-barlow: Barlow, sans-serif;
+  --font-share-tech: "Share Tech Mono", monospace;
+}
+
+@keyframes scan {
+  0% {
+    transform: translateY(-10vh);
+  }
+  100% {
+    transform: translateY(110vh);
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    @apply bg-nc-black text-glitch-white font-barlow overflow-hidden selection:bg-cyber-yellow selection:text-nc-black;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-rajdhani font-bold uppercase;
+  }
+}
+
+/* Custom Scrollbar for Webkit */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #050A0E;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2C2C2C;
+  border-radius: 0px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #FCEE0A;
+}
+
+/* Cyberpunk Mapbox overrides */
+.mapboxgl-ctrl-group {
+  background: rgba(5, 10, 14, 0.85) !important;
+  border: 1px solid rgba(0, 240, 255, 0.4) !important;
+  border-radius: 2px !important;
+  backdrop-filter: blur(8px);
+}
+
+.mapboxgl-ctrl-group button {
+  background-color: transparent !important;
+  color: #00F0FF !important;
+}
+
+.mapboxgl-ctrl-group button + button {
+  border-top: 1px solid rgba(0, 240, 255, 0.25) !important;
+}
+
+.mapboxgl-ctrl-icon {
+  filter: invert(82%) sepia(60%) saturate(2000%) hue-rotate(140deg) brightness(105%) contrast(105%);
+}
+
+.mapboxgl-popup-content {
+  background: rgba(5, 10, 14, 0.94) !important;
+  border: 1px solid #00F0FF !important;
+  border-radius: 2px !important;
+  color: #FAFAFA !important;
+  padding: 12px 14px !important;
+  box-shadow: 0 0 18px rgba(0, 240, 255, 0.25) !important;
+  font-family: "Share Tech Mono", monospace !important;
+}
+
+.mapboxgl-popup-close-button {
+  color: #00F0FF !important;
+  font-size: 16px !important;
+  padding: 4px 8px !important;
+}
+
+.mapboxgl-popup-tip {
+  border-top-color: #00F0FF !important;
+  border-bottom-color: #00F0FF !important;
+}
