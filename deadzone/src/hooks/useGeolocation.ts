@@ -33,7 +33,7 @@ export const useGeolocation = (options: PositionOptions = DEFAULT_OPTIONS): Geol
   const timeout = options.timeout ?? 10000;
   const maximumAge = options.maximumAge ?? 30000;
 
-  const isSupported = typeof navigator !== 'undefined' && 'geolocation' in navigator;
+  const isSupported = typeof navigator !== 'undefined' && Boolean(navigator.geolocation);
 
   const [state, setState] = useState<Omit<GeolocationState, 'refresh'>>(() => ({
     latitude: null,
