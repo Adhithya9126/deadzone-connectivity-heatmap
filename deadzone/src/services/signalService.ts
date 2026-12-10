@@ -8,6 +8,7 @@ import type {
   SignalQuality,
   SignalReport,
   SignalReportRow,
+  TimeRangeFilter,
 } from '../types';
 
 const OFFLINE_QUEUE_KEY = 'deadzone_offline_queue';
@@ -147,12 +148,39 @@ function isWithinBounds(lat: number, lng: number, bounds: MapBounds): boolean {
   );
 }
 
+function getTimeCutoffMs(timeRange?: TimeRangeFilter, now = Date.now()): number | null {
+  switch (timeRange) {
+    case '24H':
+      return now - 24 * 60 * 60 * 1000;
+    case '7D':
+      return now - 7 * 24 * 60 * 60 * 1000;
+    case '30D':
+      return now - 30 * 24 * 60 * 60 * 1000;
+    default:
+      return null;
+  }
+}
+
 function matchesFilter(report: SignalReport, filter?: SignalFilterState): boolean {
   if (!filter) return true;
   if (filter.quality !== 'ALL' && report.signal_quality !== filter.quality) return false;
   if (filter.connectionType !== 'ALL' && report.connection_type !== filter.connectionType) {
     return false;
   }
+
+  const cutoff = getTimeCutoffMs(filter.timeRange);
+  if (cutoff !== null && report.timestamp < cutoff) {
+    return false;
+  }
+
+  const carrierQuery = filter.carrierQuery?.trim().toLowerCase();
+  if (carrierQuery) {
+    const carrier = (report.carrier_name ?? '').toLowerCase();
+    if (!carrier.includes(carrierQuery)) {
+      return false;
+    }
+  }
+
   return true;
 }
 
@@ -383,6 +411,14 @@ export const signalService = {
       }
       if (filter && filter.connectionType !== 'ALL') {
         query = query.eq('connection_type', filter.connectionType);
+      }
+      const cutoff = getTimeCutoffMs(filter?.timeRange);
+      if (cutoff !== null) {
+        query = query.gte('timestamp', new Date(cutoff).toISOString());
+      }
+      const carrierQuery = filter?.carrierQuery?.trim();
+      if (carrierQuery) {
+        query = query.ilike('carrier_name', `%${carrierQuery}%`);
       }
 
       const { data, error } = await query;

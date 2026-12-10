@@ -10,7 +10,12 @@ import CyberIcon from './components/ui/CyberIcon';
 import { useGeolocation } from './hooks/useGeolocation';
 import { signalService } from './services/signalService';
 import { isSupabaseConfigured } from './services/supabase';
-import type { ConnectionType, SignalFilterState, SignalQuality } from './types';
+import type {
+  ConnectionType,
+  SignalFilterState,
+  SignalQuality,
+  TimeRangeFilter,
+} from './types';
 import { cn } from './utils/cn';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -33,6 +38,8 @@ function App() {
   const [filter, setFilter] = useState<SignalFilterState>({
     quality: 'ALL',
     connectionType: 'ALL',
+    timeRange: 'ALL',
+    carrierQuery: '',
   });
 
   const geo = useGeolocation();
@@ -263,6 +270,34 @@ function App() {
                     {item.label}
                   </button>
                 ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 font-share-tech text-[11px] mt-2 pt-2 border-t border-grid-grey/60">
+                <span className="text-hologram-blue uppercase mr-1">Window:</span>
+                {(['ALL', '24H', '7D', '30D'] as TimeRangeFilter[]).map((windowKey) => (
+                  <button
+                    key={windowKey}
+                    type="button"
+                    onClick={() => setFilter((prev) => ({ ...prev, timeRange: windowKey }))}
+                    className={cn(
+                      'px-2 py-0.5 border transition-colors cursor-pointer uppercase',
+                      (filter.timeRange ?? 'ALL') === windowKey
+                        ? 'border-scanning-green bg-scanning-green/15 text-scanning-green'
+                        : 'border-grid-grey text-glitch-white/75 hover:border-hologram-blue/60'
+                    )}
+                  >
+                    {windowKey}
+                  </button>
+                ))}
+
+                <input
+                  type="text"
+                  value={filter.carrierQuery ?? ''}
+                  onChange={(e) => setFilter((prev) => ({ ...prev, carrierQuery: e.target.value }))}
+                  placeholder="Carrier / SSID..."
+                  aria-label="Filter by carrier or network name"
+                  className="ml-auto min-w-[120px] flex-1 bg-nc-black/80 border border-grid-grey focus:border-hologram-blue px-2 py-0.5 text-[11px] text-glitch-white placeholder:text-glitch-white/40 focus:outline-none"
+                />
               </div>
             </GlassCard>
           </div>

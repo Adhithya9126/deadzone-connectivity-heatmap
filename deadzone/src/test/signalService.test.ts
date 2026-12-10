@@ -123,4 +123,34 @@ describe('signalService', () => {
     expect(synced).toEqual({ synced: 1, remaining: 0 });
     expect(signalService.getOfflineQueue()).toHaveLength(0);
   });
+
+  it('filters fetched reports by carrierQuery and timeRange', async () => {
+    const now = Date.now();
+    signalService.saveDemoReport({
+      location: { lat: 35.67, lng: 139.65 },
+      signal_quality: 'DEAD_ZONE',
+      connection_type: 'CELLULAR',
+      carrier_name: 'RakutenMobile',
+      timestamp: now - 1000 * 60 * 60 * 48, // 2 days ago
+    });
+
+    const carrierMatch = await signalService.fetchReports(
+      { minLat: -90, maxLat: 90, minLng: -180, maxLng: 180 },
+      { quality: 'ALL', connectionType: 'ALL', carrierQuery: 'rakuten' }
+    );
+    expect(carrierMatch.features).toHaveLength(1);
+    expect(carrierMatch.features[0].properties.carrierName).toBe('RakutenMobile');
+
+    const last24h = await signalService.fetchReports(
+      { minLat: -90, maxLat: 90, minLng: -180, maxLng: 180 },
+      { quality: 'ALL', connectionType: 'ALL', timeRange: '24H', carrierQuery: 'rakuten' }
+    );
+    expect(last24h.features).toHaveLength(0);
+
+    const last7d = await signalService.fetchReports(
+      { minLat: -90, maxLat: 90, minLng: -180, maxLng: 180 },
+      { quality: 'ALL', connectionType: 'ALL', timeRange: '7D', carrierQuery: 'rakuten' }
+    );
+    expect(last7d.features).toHaveLength(1);
+  });
 });

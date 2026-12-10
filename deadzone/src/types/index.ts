@@ -2,6 +2,7 @@ import type { Feature, FeatureCollection, Point } from 'geojson';
 
 export type SignalQuality = 'DEAD_ZONE' | 'SPOTTY' | 'FAST';
 export type ConnectionType = 'WIFI' | 'CELLULAR';
+export type TimeRangeFilter = 'ALL' | '24H' | '7D' | '30D';
 
 export interface ReportLocation {
   lat: number;
@@ -57,4 +58,6 @@ export type SignalFeatureCollection = FeatureCollection<Point, SignalFeatureProp
 export interface SignalFilterState {
   quality: SignalQuality | 'ALL';
   connectionType: ConnectionType | 'ALL';
+  timeRange?: TimeRangeFilter;
+  carrierQuery?: string;
 }
