@@ -18,6 +18,7 @@ import type {
   TimeRangeFilter,
 } from './types';
 import type { SignalStats } from './utils/stats';
+import { DEFAULT_SIGNAL_FILTER, hasActiveSignalFilters } from './utils/filters';
 import { cn } from './utils/cn';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -46,12 +47,7 @@ function App() {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [modalKey, setModalKey] = useState(0);
-  const [filter, setFilter] = useState<SignalFilterState>({
-    quality: 'ALL',
-    connectionType: 'ALL',
-    timeRange: 'ALL',
-    carrierQuery: '',
-  });
+  const [filter, setFilter] = useState<SignalFilterState>(DEFAULT_SIGNAL_FILTER);
 
   const geo = useGeolocation();
 
@@ -358,6 +354,16 @@ function App() {
                   aria-label="Filter by carrier or network name"
                   className="ml-auto min-w-[120px] flex-1 bg-nc-black/80 border border-grid-grey focus:border-hologram-blue px-2 py-0.5 text-[11px] text-glitch-white placeholder:text-glitch-white/40 focus:outline-none"
                 />
+
+                {hasActiveSignalFilters(filter) && (
+                  <button
+                    type="button"
+                    onClick={() => setFilter(DEFAULT_SIGNAL_FILTER)}
+                    className="px-2 py-0.5 border border-trauma-red/70 text-trauma-red hover:bg-trauma-red/15 transition-colors cursor-pointer uppercase"
+                  >
+                    Reset
+                  </button>
+                )}
               </div>
             </GlassCard>
           </div>
