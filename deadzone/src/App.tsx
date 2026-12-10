@@ -7,6 +7,7 @@ import GlassCard from './components/ui/GlassCard';
 import ReportButton from './components/map/ReportButton';
 import ReportModal from './components/map/ReportModal';
 import CyberIcon from './components/ui/CyberIcon';
+import ToastBanner, { type ToastMessage, type ToastVariant } from './components/ui/ToastBanner';
 import { useGeolocation } from './hooks/useGeolocation';
 import { signalService } from './services/signalService';
 import { isSupabaseConfigured } from './services/supabase';
@@ -35,6 +36,8 @@ function App() {
   const [reportCount, setReportCount] = useState(0);
   const [mapCenter, setMapCenter] = useState({ latitude: 35.6762, longitude: 139.6503 });
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [modalKey, setModalKey] = useState(0);
   const [filter, setFilter] = useState<SignalFilterState>({
     quality: 'ALL',
     connectionType: 'ALL',
@@ -44,6 +47,16 @@ function App() {
 
   const geo = useGeolocation();
 
+  const showToast = useCallback((message: string, variant: ToastVariant = 'info') => {
+    setToast({ id: Date.now(), message, variant });
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
   const refreshQueueCount = useCallback(() => {
     setOfflineQueueCount(signalService.getOfflineQueue().length);
   }, []);
@@ -52,12 +65,17 @@ function App() {
     if (!navigator.onLine) return;
     setIsSyncing(true);
     try {
-      await signalService.syncOfflineReports();
+      const result = await signalService.syncOfflineReports();
+      if (result.synced > 0) {
+        showToast(`Synced ${result.synced} offline report(s) to grid.`, 'success');
+      } else if (result.remaining > 0) {
+        showToast(`${result.remaining} report(s) still pending uplink.`, 'warning');
+      }
     } finally {
       refreshQueueCount();
       setIsSyncing(false);
     }
-  }, [refreshQueueCount]);
+  }, [refreshQueueCount, showToast]);
 
   useEffect(() => {
     const onOnline = () => {
@@ -124,6 +142,7 @@ function App() {
         </div>
 
         {/* HUD Overlay */}
+        <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
         <div className="absolute inset-0 z-10 pointer-events-none flex flex-col justify-between p-4 md:p-6">
           {/* Header */}
           <header className="flex flex-wrap justify-between items-start gap-3">
@@ -304,10 +323,16 @@ function App() {
         </div>
 
         {/* Floating Action Button */}
-        <ReportButton onClick={() => setIsReportModalOpen(true)} />
+        <ReportButton
+          onClick={() => {
+            setModalKey((k) => k + 1);
+            setIsReportModalOpen(true);
+          }}
+        />
 
         {/* Report Modal */}
         <ReportModal
+          key={modalKey}
           isOpen={isReportModalOpen}
           onClose={() => setIsReportModalOpen(false)}
           latitude={geo.latitude}
@@ -316,6 +341,9 @@ function App() {
           geoError={geo.error}
           onRetryGeolocation={geo.refresh}
           fallbackCenter={mapCenter}
+          onSubmitted={(msg, status) =>
+            showToast(msg, status === 'queued' ? 'warning' : 'success')
+          }
         />
       </div>
     </Layout>

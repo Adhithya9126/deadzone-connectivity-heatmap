@@ -31,6 +31,7 @@ interface ReportModalProps {
   geoError: GeolocationPositionError | null;
   onRetryGeolocation?: () => void;
   fallbackCenter?: { latitude: number; longitude: number };
+  onSubmitted?: (message: string, status: 'synced' | 'queued' | 'demo') => void;
 }
 
 const QUALITY_OPTIONS: {
@@ -77,6 +78,7 @@ const ReportModal: React.FC<ReportModalProps> = ({
   geoError,
   onRetryGeolocation,
   fallbackCenter,
+  onSubmitted,
 }) => {
   const [signalQuality, setSignalQuality] = useState<SignalQuality>('DEAD_ZONE');
   const [connectionType, setConnectionType] = useState<ConnectionType>('CELLULAR');
@@ -86,6 +88,9 @@ const ReportModal: React.FC<ReportModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  const cooldownSeconds = signalService.getRemainingCooldownSeconds(nowMs);
 
   const hasGpsFix = latitude !== null && longitude !== null;
   const activeLat = hasGpsFix
@@ -109,6 +114,10 @@ const ReportModal: React.FC<ReportModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
 
+    const timer = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !submitting) {
         setErrorMessage(null);
@@ -117,7 +126,10 @@ const ReportModal: React.FC<ReportModalProps> = ({
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [isOpen, submitting, onClose]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -148,7 +160,9 @@ const ReportModal: React.FC<ReportModalProps> = ({
       });
 
       setSuccessMessage(result.message);
+      setNowMs(Date.now());
       window.dispatchEvent(new CustomEvent('refresh-heatmap'));
+      onSubmitted?.(result.message, result.status);
 
       window.setTimeout(() => {
         setCarrierName('');
@@ -390,6 +404,17 @@ const ReportModal: React.FC<ReportModalProps> = ({
                   />
                 </div>
 
+                {/* Cooldown Banner */}
+                {cooldownSeconds > 0 && !successMessage && (
+                  <div
+                    role="status"
+                    className="flex items-center justify-between border border-cyber-yellow/60 bg-cyber-yellow/10 px-3 py-2 text-xs font-share-tech text-cyber-yellow"
+                  >
+                    <span>RATE LIMIT COOLDOWN ACTIVE</span>
+                    <span>WAIT {cooldownSeconds}s</span>
+                  </div>
+                )}
+
                 {/* Feedback Messages */}
                 {errorMessage && (
                   <div
@@ -424,10 +449,10 @@ const ReportModal: React.FC<ReportModalProps> = ({
                   <ChippedButton
                     type="submit"
                     loading={submitting}
-                    disabled={activeLat === null || activeLng === null}
+                    disabled={activeLat === null || activeLng === null || cooldownSeconds > 0}
                     className="sm:w-2/3"
                   >
-                    Transmit Report
+                    {cooldownSeconds > 0 ? `Cooldown (${cooldownSeconds}s)` : 'Transmit Report'}
                   </ChippedButton>
                 </div>
               </form>

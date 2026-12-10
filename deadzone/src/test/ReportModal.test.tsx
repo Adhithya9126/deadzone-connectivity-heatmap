@@ -74,4 +74,27 @@ describe('ReportModal', () => {
     fireEvent.click(screen.getByRole('checkbox'));
     expect(submitBtn).not.toBeDisabled();
   });
+
+  it('displays active cooldown banner and disables submission during rate limit', async () => {
+    await signalService.submitReport({
+      location: { lat: 35.6762, lng: 139.6503 },
+      signal_quality: 'FAST',
+      connection_type: 'WIFI',
+      timestamp: Date.now(),
+    });
+
+    render(
+      <ReportModal
+        isOpen={true}
+        onClose={vi.fn()}
+        latitude={35.6762}
+        longitude={139.6503}
+        geoLoading={false}
+        geoError={null}
+      />
+    );
+
+    expect(screen.getByText(/RATE LIMIT COOLDOWN ACTIVE/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Cooldown/i })).toBeDisabled();
+  });
 });
