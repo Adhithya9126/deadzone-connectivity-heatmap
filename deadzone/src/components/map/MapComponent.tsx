@@ -12,6 +12,7 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import { Crosshair, WifiOff } from 'lucide-react';
 import { heatmapLayer, signalPointHaloLayer, signalPointsLayer } from './HeatmapLayer';
 import { signalService } from '../../services/signalService';
+import { computeSignalStats, type SignalStats } from '../../utils/stats';
 import type {
   MapBounds,
   SignalFeatureCollection,
@@ -40,7 +41,7 @@ interface MapComponentProps {
   geoLoading: boolean;
   filter: SignalFilterState;
   onCenterChange?: (center: { latitude: number; longitude: number }) => void;
-  onReportCountChange?: (count: number) => void;
+  onStatsChange?: (stats: SignalStats) => void;
 }
 
 const MapComponent: React.FC<MapComponentProps> = ({
@@ -49,7 +50,7 @@ const MapComponent: React.FC<MapComponentProps> = ({
   geoLoading,
   filter,
   onCenterChange,
-  onReportCountChange,
+  onStatsChange,
 }) => {
   const mapRef = useRef<MapRef>(null);
   const hasCenteredRef = useRef(false);
@@ -79,11 +80,11 @@ const MapComponent: React.FC<MapComponentProps> = ({
       const bounds = getActiveBounds();
       const data = await signalService.fetchReports(bounds, filter);
       setHeatmapData(data);
-      onReportCountChange?.(data.features.length);
+      onStatsChange?.(computeSignalStats(data.features));
     } catch (error) {
       console.error('Failed to load map data:', error);
     }
-  }, [filter, getActiveBounds, onReportCountChange]);
+  }, [filter, getActiveBounds, onStatsChange]);
 
   useEffect(() => {
     let cancelled = false;
@@ -94,7 +95,7 @@ const MapComponent: React.FC<MapComponentProps> = ({
         const data = await signalService.fetchReports(bounds, filter);
         if (!cancelled) {
           setHeatmapData(data);
-          onReportCountChange?.(data.features.length);
+          onStatsChange?.(computeSignalStats(data.features));
         }
       } catch (error) {
         console.error('Failed to load map data:', error);
@@ -111,7 +112,7 @@ const MapComponent: React.FC<MapComponentProps> = ({
       cancelled = true;
       window.removeEventListener('refresh-heatmap', handleRefresh);
     };
-  }, [filter, getActiveBounds, onReportCountChange, refreshData]);
+  }, [filter, getActiveBounds, onStatsChange, refreshData]);
 
   // Auto-center Mapbox camera once when GPS lock is first acquired
   useEffect(() => {

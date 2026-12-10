@@ -17,6 +17,7 @@ import type {
   SignalQuality,
   TimeRangeFilter,
 } from './types';
+import type { SignalStats } from './utils/stats';
 import { cn } from './utils/cn';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -33,7 +34,14 @@ function App() {
     signalService.getOfflineQueue().length
   );
   const [isSyncing, setIsSyncing] = useState(false);
-  const [reportCount, setReportCount] = useState(0);
+  const [signalStats, setSignalStats] = useState<SignalStats>({
+    total: 0,
+    deadZones: 0,
+    spotty: 0,
+    fast: 0,
+    pendingOffline: 0,
+    deadZonePercent: 0,
+  });
   const [mapCenter, setMapCenter] = useState({ latitude: 35.6762, longitude: 139.6503 });
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -137,7 +145,7 @@ function App() {
             geoLoading={geo.loading}
             filter={filter}
             onCenterChange={setMapCenter}
-            onReportCountChange={setReportCount}
+            onStatsChange={setSignalStats}
           />
         </div>
 
@@ -162,6 +170,31 @@ function App() {
                       <span className="text-cyber-yellow/90 border border-cyber-yellow/40 px-1.5 py-0.5 text-[10px]">
                         DEMO
                       </span>
+                    )}
+                  </div>
+                  {/* Compact Mobile Telemetry Row */}
+                  <div className="sm:hidden flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 pt-2 border-t border-grid-grey/60 font-share-tech text-[10px]">
+                    <span
+                      className={
+                        gpsIsLocked
+                          ? 'text-scanning-green'
+                          : geo.loading
+                            ? 'text-cyber-yellow'
+                            : 'text-trauma-red'
+                      }
+                    >
+                      {gpsStatusLabel}
+                    </span>
+                    <span className="text-hologram-blue">NODES:{signalStats.total}</span>
+                    {offlineQueueCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleSync}
+                        disabled={!isOnline || isSyncing}
+                        className="text-cyber-yellow underline cursor-pointer disabled:opacity-50"
+                      >
+                        SYNC({offlineQueueCount})
+                      </button>
                     )}
                   </div>
                 </div>
@@ -219,7 +252,15 @@ function App() {
                     <span>{isOnline ? 'NET: ONLINE' : 'NET: OFFLINE'}</span>
                   </div>
 
-                  <div className="text-hologram-blue">NODES: {reportCount}</div>
+                  <div className="text-hologram-blue">NODES: {signalStats.total}</div>
+
+                  {signalStats.total > 0 && (
+                    <div className="hidden lg:flex items-center gap-2 text-[11px] border-l border-grid-grey pl-3">
+                      <span className="text-trauma-red">DEAD:{signalStats.deadZones}</span>
+                      <span className="text-cyber-yellow">SPOT:{signalStats.spotty}</span>
+                      <span className="text-scanning-green">FAST:{signalStats.fast}</span>
+                    </div>
+                  )}
 
                   {offlineQueueCount > 0 && (
                     <button
